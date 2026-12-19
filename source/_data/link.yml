@@ -3,7 +3,7 @@
   link_list:
     - name: 觅梦随笔
       link: https://www.meemx.com/
-      avatar: https://www.meemx.com/img/author-avatar_hu_2d6cad33cfd35305.jpg
+      avatar: https://www.meemx.com/img/favicon.png
       descr: 大师兄的知识分享平台~
     - name: 洛天的小窝
       link: https://www.luotian.cyou
@@ -44,7 +44,7 @@
         descr: AI图像超分辨率增强工具
       - name: 迪威模型
         link: https://www.3dwhere.com/
-        avatar: https://www.3dwhere.com/Favicon.ico
+        avatar: https://www.3dwhere.com/favicon.ico
         descr: CAD模型资源平台
       - name: MakerWorld
         link: https://makerworld.com.cn/zh

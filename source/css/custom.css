@@ -367,7 +367,7 @@ html[data-theme="dark"] .mermaid {
 }
 
 .life-counter-label span {
-    color: #8b5cf6;
+    color: #000;
     font-weight: 700;
 }
 
@@ -376,8 +376,8 @@ html[data-theme="dark"] .mermaid {
     height: 15px;
     border-radius: 999px;
     overflow: hidden;
-    background: linear-gradient(180deg, rgba(167, 139, 250, 0.16) 0%, rgba(124, 58, 237, 0.08) 100%);
-    border: 1px solid rgba(167, 139, 250, 0.2);
+    background: linear-gradient(180deg, rgba(0, 0, 0, 0.12) 0%, rgba(0, 0, 0, 0.05) 100%);
+    border: 1px solid rgba(0, 0, 0, 0.2);
 }
 
 .life-counter-bar span {
@@ -385,30 +385,14 @@ html[data-theme="dark"] .mermaid {
     height: 100%;
     width: 0;
     border-radius: inherit;
-    background: linear-gradient(180deg, #f5e9ff 0%, #d8b4fe 50%, #a855f7 100%);
-    box-shadow: 0 0 10px rgba(168, 85, 247, 0.16);
+    background: linear-gradient(180deg, #555 0%, #1f1f1f 52%, #000 100%);
+    box-shadow: 0 0 10px rgba(0, 0, 0, 0.16);
     transition: width 0.5s ease;
-}
-
-.life-counter-item:nth-child(1) .life-counter-bar span {
-    background: linear-gradient(180deg, #e9d5ff 0%, #c084fc 52%, #7c3aed 100%);
-}
-
-.life-counter-item:nth-child(2) .life-counter-bar span {
-    background: linear-gradient(180deg, #e9d5ff 0%, #c084fc 52%, #7c3aed 100%);
-}
-
-.life-counter-item:nth-child(3) .life-counter-bar span {
-    background: linear-gradient(180deg, #e9d5ff 0%, #c084fc 52%, #7c3aed 100%);
-}
-
-.life-counter-item:nth-child(4) .life-counter-bar span {
-    background: linear-gradient(180deg, #e9d5ff 0%, #c084fc 52%, #7c3aed 100%);
 }
 
 .life-counter-percent {
     grid-column: 2 / 3;
-    color: rgba(91, 33, 182, 0.96);
+    color: rgba(0, 0, 0, 0.86);
     font-size: 12px;
     min-width: 38px;
     text-align: right;
@@ -425,6 +409,7 @@ html[data-theme="dark"] .life-counter-bar {
 }
 
 html[data-theme="dark"] .life-counter-bar span {
+    background: linear-gradient(180deg, #e9d5ff 0%, #c084fc 52%, #7c3aed 100%);
     box-shadow: 0 0 10px rgba(196, 181, 253, 0.12);
 }
 
