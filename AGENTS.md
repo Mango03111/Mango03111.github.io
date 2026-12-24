@@ -9,7 +9,7 @@
 - `npm run clean` - removes generated state (`public/`, `db.json` via Hexo clean).
 - `npm run build` - generate static site into `public/`.
 - `npm run deploy` - deploy with configured git deployer.
-- `node generate-holidays.js` - regenerates `source/holidays.json` used by holiday popup script.
+- `node generate-holidays.js [year]` - regenerates `source/holidays.json` used by holiday popup script (defaults to current year, e.g. `node generate-holidays.js 2027`; requires `lunar-javascript` holiday data for that year).
 
 ## Source of Truth for Config
 - Core/site/plugin config: `_config.yml`.

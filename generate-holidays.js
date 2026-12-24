@@ -63,7 +63,8 @@ const normalizeName = (name) => {
     return name;
 };
 
-const year = new Date().getFullYear();
+// 支持通过命令行参数指定年份，如：node generate-holidays.js 2027（不传参则默认当前年份）
+const year = Number(process.argv[2]) || new Date().getFullYear();
 const holidaysData = {};
 
 for (let month = 1; month <= 12; month++) {
