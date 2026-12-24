@@ -40,3 +40,81 @@ mango-travel:
               alt: 骊山随拍 2
             - url: https://a.tuchuangyun.top/autoupload/sGsLTdNbILw_FMc-EyyWvNiO_OyvX7mIgxFBfDMDErs/20260507/Ae78/1024X1366/6b4e3245e45bfec9a955cf7c1e429de4.jpg
               alt: 骊山随拍 3
+
+# 工位进化史：依据根目录 工位进化史.xlsx 整理（2026-12-24），后续可直接编辑本文件调整。
+desk-evolution:
+  title: 工位进化史
+  description: 从初中到研究生，一张一张桌子，记录我与学习、科研相处的空间变迁。
+  path: /gallery/desk-evolution/
+  cover: https://youshop.mutoyo.top/autoupload/fsavu/20261224/l1aw/4096X3072/IMG_20261218_010334.jpg
+  groups:
+    - title: 初中时代
+      description: 一切开始的地方，最熟悉的那张课桌。
+      sections:
+        - title: 初中时期的第一个常驻工位——当时素描水平还是可以的
+          photos:
+            - url: https://youshop.mutoyo.top/autoupload/fsavu/20261224/85DQ/2400X1080/IMG_20261218_003756.jpg
+              alt: 初中
+    - title: 高中时代
+      description: 课桌方寸之间，藏着三年的奋笔疾书。
+      sections:
+        - title: 作为河北的高中生，别人都期待回到学生时代，我希望永远别回去
+          photos:
+            - url: https://youshop.mutoyo.top/autoupload/fsavu/20261224/u6Nk/1913X1080/IMG_20261218_003703.jpg
+              alt: 高中01
+            - url: https://youshop.mutoyo.top/autoupload/fsavu/20261224/3HGn/1915X1080/IMG_20261218_003841.jpg
+              alt: 高中02
+            - url: https://youshop.mutoyo.top/autoupload/fsavu/20261224/efEB/1915X1080/IMG_20261218_003934.jpg
+              alt: 高中03
+            - url: https://youshop.mutoyo.top/autoupload/fsavu/20261224/77l9/1920X1080/IMG_20261218_004048.jpg
+              alt: 高中04
+    - title: 大学时代
+      description: 大学时期工位就更多了，并且我也喜欢到处跑。
+      sections:
+        - title: 各个工位都有着不同的功能（科研、制造、实习、学习、比赛等等）
+          photos:
+            - url: https://youshop.mutoyo.top/autoupload/fsavu/20261224/LGXS/1920X1080/IMG_20261218_004122.jpg
+              alt: 大学01
+            - url: https://youshop.mutoyo.top/autoupload/fsavu/20261224/5G5a/3555X1600/IMG_20261218_004507.jpg
+              alt: 大学02
+            - url: https://youshop.mutoyo.top/autoupload/fsavu/20261224/0vUw/4064X3048/IMG_20261218_004614.jpg
+              alt: 大学03
+            - url: https://youshop.mutoyo.top/autoupload/fsavu/20261224/C7qb/4064X3048/IMG_20261218_004702.jpg
+              alt: 大学04
+            - url: https://youshop.mutoyo.top/autoupload/fsavu/20261224/o3IZ/4000X3000/IMG_20261218_004819.jpg
+              alt: 大学05
+            - url: https://youshop.mutoyo.top/autoupload/fsavu/20261224/udPM/4096X3072/IMG_20261218_004921.jpg
+              alt: 大学06
+            - url: https://youshop.mutoyo.top/autoupload/fsavu/20261224/i9uy/4096X3072/IMG_20261218_005008.jpg
+              alt: 大学07
+    - title: 研究生时代
+      description: 一方工位，堆着文献，也堆着理想。
+      sections:
+        - title: 来到ANTL，进军AI Infra方向！
+          photos:
+            - url: https://youshop.mutoyo.top/autoupload/fsavu/20261224/N9LW/3264X2448/IMG_20261218_005056.jpg
+              alt: 研究生01
+            - url: https://youshop.mutoyo.top/autoupload/fsavu/20261224/2rcH/4032X3024/IMG_20261218_005140.jpg
+              alt: 研究生02
+            - url: https://youshop.mutoyo.top/autoupload/fsavu/20261224/kg7G/1920X1080/Screenshot_20261218_005242.jpg
+              alt: 研究生03
+            - url: https://youshop.mutoyo.top/autoupload/fsavu/20261224/LcbB/3264X2448/IMG_20261218_005330.jpg
+              alt: 研究生04
+            - url: https://youshop.mutoyo.top/autoupload/fsavu/20261224/Bd3C/4096X3072/IMG_20261218_005421.jpg
+              alt: 研究生05
+            - url: https://youshop.mutoyo.top/autoupload/fsavu/20261224/UNQF/4096X3072/IMG_20261218_005530.jpg
+              alt: 研究生06
+            - url: https://youshop.mutoyo.top/autoupload/fsavu/20261224/2eTJ/4032X3024/IMG_20261218_005643.jpg
+              alt: 研究生07
+            - url: https://youshop.mutoyo.top/autoupload/fsavu/20261224/yqVL/4096X3072/IMG_20261218_005733.jpg
+              alt: 研究生08
+            - url: https://youshop.mutoyo.top/autoupload/fsavu/20261224/wO3z/3264X2448/IMG_20261218_005810.jpg
+              alt: 研究生09
+            - url: https://youshop.mutoyo.top/autoupload/fsavu/20261224/y9zC/4096X3072/IMG_20261218_010206.jpg
+              alt: 研究生10
+            - url: https://youshop.mutoyo.top/autoupload/fsavu/20261224/32JI/3024X4032/IMG_20261218_010016.jpg
+              alt: 研究生11
+            - url: https://youshop.mutoyo.top/autoupload/fsavu/20261224/l1aw/4096X3072/IMG_20261218_010334.jpg
+              alt: 研究生12
+    - title: 未完待续...
+      description: 未来是什么样呢？敬请期待~
