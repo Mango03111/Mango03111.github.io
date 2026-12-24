@@ -1,0 +1,505 @@
+<!DOCTYPE html><html lang="zh-CN" data-theme="light"><head><meta charset="UTF-8"><meta http-equiv="X-UA-Compatible" content="IE=edge"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover"><title>一线大厂的 Git 规范：分支、提交、审查与工具 | SuperBigMango</title><meta name="author" content="Mango"><meta name="copyright" content="Mango"><meta name="format-detection" content="telephone=no"><meta name="theme-color" content="ffffff"><meta name="description" content="假设线上支付接口在凌晨两点开始报错。值班同学打开仓库，想查最近谁改了支付相关的代码，git log 里却是这样的记录： 12345fixupdate改了一下fix bugtemp  分支列表里有 test、aaa、feature-new2，没人能确定哪个对应当前线上的版本。最后只能逐个打开 commit 看 diff，花了两个小时才找到出问题的改动。 人少的团队，口头沟通基本够用。项目里同时有几十">
+<meta property="og:type" content="article">
+<meta property="og:title" content="一线大厂的 Git 规范：分支、提交、审查与工具">
+<meta property="og:url" content="https://superbigmango.top/posts/253d1045.html">
+<meta property="og:site_name" content="SuperBigMango">
+<meta property="og:description" content="假设线上支付接口在凌晨两点开始报错。值班同学打开仓库，想查最近谁改了支付相关的代码，git log 里却是这样的记录： 12345fixupdate改了一下fix bugtemp  分支列表里有 test、aaa、feature-new2，没人能确定哪个对应当前线上的版本。最后只能逐个打开 commit 看 diff，花了两个小时才找到出问题的改动。 人少的团队，口头沟通基本够用。项目里同时有几十">
+<meta property="og:locale" content="zh_CN">
+<meta property="og:image" content="https://a.tuchuangyun.top/autoupload/sGsLTdNbILw_FMc-EyyWvNiO_OyvX7mIgxFBfDMDErs/20260401/SGAx/3000X2249/cover03.jpg">
+<meta property="article:published_time" content="2026-12-23T08:14:39.000Z">
+<meta property="article:modified_time" content="2026-12-23T08:19:54.675Z">
+<meta property="article:author" content="Mango">
+<meta property="article:tag" content="Code">
+<meta property="article:tag" content="Research">
+<meta property="article:tag" content="git">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:image" content="https://a.tuchuangyun.top/autoupload/sGsLTdNbILw_FMc-EyyWvNiO_OyvX7mIgxFBfDMDErs/20260401/SGAx/3000X2249/cover03.jpg"><script type="application/ld+json">{
+  "@context": "https://schema.org",
+  "@type": "BlogPosting",
+  "headline": "一线大厂的 Git 规范：分支、提交、审查与工具",
+  "url": "https://superbigmango.top/posts/253d1045.html",
+  "image": "https://a.tuchuangyun.top/autoupload/sGsLTdNbILw_FMc-EyyWvNiO_OyvX7mIgxFBfDMDErs/20260401/SGAx/3000X2249/cover03.jpg",
+  "datePublished": "2026-12-23T08:14:39.000Z",
+  "dateModified": "2026-12-23T08:19:54.675Z",
+  "author": [
+    {
+      "@type": "Person",
+      "name": "Mango",
+      "url": "https://github.com/Mango03111"
+    }
+  ]
+}</script><link rel="shortcut icon" href="/img/favicon.ico"><link rel="canonical" href="https://superbigmango.top/posts/253d1045.html"><link rel="preconnect" href="//cdn.jsdelivr.net"/><link rel="stylesheet" href="/css/index.css?v=5.5.2"><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@7.1.0/css/all.min.css"><script>
+    (() => {
+      
+    const saveToLocal = {
+      set: (key, value, ttl) => {
+        if (!ttl) return
+        const expiry = Date.now() + ttl * 86400000
+        localStorage.setItem(key, JSON.stringify({ value, expiry }))
+      },
+      get: key => {
+        const itemStr = localStorage.getItem(key)
+        if (!itemStr) return undefined
+        const { value, expiry } = JSON.parse(itemStr)
+        if (Date.now() > expiry) {
+          localStorage.removeItem(key)
+          return undefined
+        }
+        return value
+      }
+    }
+
+    window.btf = {
+      saveToLocal,
+      getScript: (url, attr = {}) => new Promise((resolve, reject) => {
+        const script = document.createElement('script')
+        script.src = url
+        script.async = true
+        Object.entries(attr).forEach(([key, val]) => script.setAttribute(key, val))
+        script.onload = script.onreadystatechange = () => {
+          if (!script.readyState || /loaded|complete/.test(script.readyState)) resolve()
+        }
+        script.onerror = reject
+        document.head.appendChild(script)
+      }),
+      getCSS: (url, id) => new Promise((resolve, reject) => {
+        const link = document.createElement('link')
+        link.rel = 'stylesheet'
+        link.href = url
+        if (id) link.id = id
+        link.onload = link.onreadystatechange = () => {
+          if (!link.readyState || /loaded|complete/.test(link.readyState)) resolve()
+        }
+        link.onerror = reject
+        document.head.appendChild(link)
+      }),
+      addGlobalFn: (key, fn, name = false, parent = window) => {
+        if (!true && key.startsWith('pjax')) return
+        const globalFn = parent.globalFn || {}
+        globalFn[key] = globalFn[key] || {}
+        globalFn[key][name || Object.keys(globalFn[key]).length] = fn
+        parent.globalFn = globalFn
+      }
+    }
+  
+      
+      const activateDarkMode = () => {
+        document.documentElement.setAttribute('data-theme', 'dark')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', '#0d0d0d')
+        }
+      }
+      const activateLightMode = () => {
+        document.documentElement.setAttribute('data-theme', 'light')
+        if (document.querySelector('meta[name="theme-color"]') !== null) {
+          document.querySelector('meta[name="theme-color"]').setAttribute('content', 'ffffff')
+        }
+      }
+
+      btf.activateDarkMode = activateDarkMode
+      btf.activateLightMode = activateLightMode
+
+      const theme = saveToLocal.get('theme')
+    
+          const mediaQueryDark = window.matchMedia('(prefers-color-scheme: dark)')
+          const mediaQueryLight = window.matchMedia('(prefers-color-scheme: light)')
+
+          if (theme === undefined) {
+            if (mediaQueryLight.matches) activateLightMode()
+            else if (mediaQueryDark.matches) activateDarkMode()
+            else {
+              const hour = new Date().getHours()
+              const isNight = hour <= 6 || hour >= 18
+              isNight ? activateDarkMode() : activateLightMode()
+            }
+            mediaQueryDark.addEventListener('change', () => {
+              if (saveToLocal.get('theme') === undefined) {
+                e.matches ? activateDarkMode() : activateLightMode()
+              }
+            })
+          } else {
+            theme === 'light' ? activateLightMode() : activateDarkMode()
+          }
+        
+      
+      const asideStatus = saveToLocal.get('aside-status')
+      if (asideStatus !== undefined) {
+        document.documentElement.classList.toggle('hide-aside', asideStatus === 'hide')
+      }
+    
+      
+    const detectApple = () => {
+      if (/iPad|iPhone|iPod|Macintosh/.test(navigator.userAgent)) {
+        document.documentElement.classList.add('apple')
+      }
+    }
+    detectApple()
+  
+    })()
+  </script><script>const GLOBAL_CONFIG = {
+  root: '/',
+  algolia: undefined,
+  localSearch: {"path":"/search.xml","preload":false,"top_n_per_article":1,"unescape":false,"pagination":{"enable":false,"hitsPerPage":8},"languages":{"hits_empty":"未找到符合您查询的内容：${query}","hits_stats":"共找到 ${hits} 篇文章"}},
+  translate: undefined,
+  highlight: {"plugin":"highlight.js","highlightCopy":true,"highlightLang":true,"highlightHeightLimit":800,"highlightFullpage":true,"highlightMacStyle":false},
+  copy: {
+    success: '复制成功',
+    error: '复制失败',
+    noSupport: '浏览器不支持'
+  },
+  relativeDate: {
+    homepage: false,
+    post: false
+  },
+  runtime: '',
+  dateSuffix: {
+    just: '刚刚',
+    min: '分钟前',
+    hour: '小时前',
+    day: '天前',
+    month: '个月前'
+  },
+  copyright: undefined,
+  lightbox: 'null',
+  Snackbar: undefined,
+  infinitegrid: {
+    js: 'https://cdn.jsdelivr.net/npm/@egjs/infinitegrid@4.12.0/dist/infinitegrid.min.js',
+    buttonText: '加载更多'
+  },
+  isPhotoFigcaption: false,
+  islazyloadPlugin: false,
+  isAnchor: false,
+  percent: {
+    toc: true,
+    rightside: false,
+  },
+  autoDarkmode: true
+}</script><script id="config-diff">var GLOBAL_CONFIG_SITE = {
+  title: '一线大厂的 Git 规范：分支、提交、审查与工具',
+  isHighlightShrink: false,
+  isToc: true,
+  pageType: 'post'
+}</script><link rel="stylesheet" href="/css/custom.css" media="defer" onload="this.media='all'"><!-- hexo injector head_end start --><link rel="stylesheet" href="https://npm.elemecdn.com/hexo-butterfly-wowjs/lib/animate.min.css" media="print" onload="this.media='screen'"><!-- hexo injector head_end end --><meta name="generator" content="Hexo 7.3.0"></head><body><div id="web_bg" style="background-image: url(/img/background_01.jpg);"></div><div id="sidebar"><div id="menu-mask"></div><div id="sidebar-menus"><div class="avatar-img text-center"><img src="/img/mango_avatar.png" onerror="this.onerror=null;this.src='/img/67-meme-67.gif'" alt="avatar"/ loading='lazy'></div><div class="site-data text-center"><a href="/archives/"><div class="headline">文章</div><div class="length-num">40</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">12</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">7</div></a></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fa fa-archive"></i><span> 分类</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fa fa-tags"></i><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/gallery/"><i class="fa-fw fas fa-images"></i><span> 图库</span></a></div><div class="menus_item"><a class="site-page" href="/link/"><i class="fa-fw fas fa-link"></i><span> 友情链接</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-heart"></i><span> 关于</span></a></div></div></div></div><div class="post" id="body-wrap"><header class="post-bg" id="page-header" style="background: transparent;"><nav id="nav"><span id="blog-info"><a class="nav-site-title" href="/"><span class="site-name">SuperBigMango</span></a><a class="nav-page-title" href="/"><span class="site-name">一线大厂的 Git 规范：分支、提交、审查与工具</span><span class="site-name"><i class="fa-solid fa-circle-arrow-left"></i><span>  返回首页</span></span></a></span><div id="menus"><div id="search-button"><span class="site-page social-icon search"><i class="fas fa-search fa-fw"></i><span> 搜索</span></span></div><div class="menus_items"><div class="menus_item"><a class="site-page" href="/"><i class="fa-fw fas fa-home"></i><span> 首页</span></a></div><div class="menus_item"><a class="site-page" href="/categories/"><i class="fa-fw fa fa-archive"></i><span> 分类</span></a></div><div class="menus_item"><a class="site-page" href="/tags/"><i class="fa-fw fa fa-tags"></i><span> 标签</span></a></div><div class="menus_item"><a class="site-page" href="/gallery/"><i class="fa-fw fas fa-images"></i><span> 图库</span></a></div><div class="menus_item"><a class="site-page" href="/link/"><i class="fa-fw fas fa-link"></i><span> 友情链接</span></a></div><div class="menus_item"><a class="site-page" href="/about/"><i class="fa-fw fas fa-heart"></i><span> 关于</span></a></div></div><div id="toggle-menu"><span class="site-page"><i class="fas fa-bars fa-fw"></i></span></div></div></nav><div id="post-info"><h1 class="post-title">一线大厂的 Git 规范：分支、提交、审查与工具</h1><div id="post-meta"><div class="meta-firstline"><span class="post-meta-date"><i class="far fa-calendar-alt fa-fw post-meta-icon"></i><span class="post-meta-label">发表于</span><time class="post-meta-date-created" datetime="2026-12-23T08:14:39.000Z" title="发表于 2026-12-23 16:14:39">2026-12-23</time><span class="post-meta-separator">|</span><i class="fas fa-history fa-fw post-meta-icon"></i><span class="post-meta-label">更新于</span><time class="post-meta-date-updated" datetime="2026-12-23T08:19:54.675Z" title="更新于 2026-12-23 16:19:54">2026-12-23</time></span><span class="post-meta-categories"><span class="post-meta-separator">|</span><i class="fas fa-inbox fa-fw post-meta-icon"></i><a class="post-meta-categories" href="/categories/%E6%A2%A6%E5%95%A5%E8%AF%B4%E5%95%A5/">梦啥说啥</a></span></div><div class="meta-secondline"><span class="post-meta-separator">|</span><span class="post-meta-wordcount"><i class="far fa-file-word fa-fw post-meta-icon"></i><span class="post-meta-label">总字数:</span><span class="word-count">3.1k</span><span class="post-meta-separator">|</span><i class="far fa-clock fa-fw post-meta-icon"></i><span class="post-meta-label">阅读时长:</span><span>10分钟</span></span></div></div></div></header><main class="layout" id="content-inner"><div id="post"><article class="container post-content" id="article-container"><p>假设线上支付接口在凌晨两点开始报错。值班同学打开仓库，想查最近谁改了支付相关的代码，<code>git log</code> 里却是这样的记录：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br></pre></td><td class="code"><pre><span class="line">fix</span><br><span class="line">update</span><br><span class="line">改了一下</span><br><span class="line">fix bug</span><br><span class="line">temp</span><br></pre></td></tr></table></figure>
+
+<p>分支列表里有 <code>test</code>、<code>aaa</code>、<code>feature-new2</code>，没人能确定哪个对应当前线上的版本。最后只能逐个打开 commit 看 diff，花了两个小时才找到出问题的改动。</p>
+<p>人少的团队，口头沟通基本够用。项目里同时有几十上百人改代码时，没有约定就会频繁出现分支冲突、代码被覆盖、版本对不上的问题。另外，大厂的 CI&#x2F;CD 流水线也依赖这些约定：根据 commit 信息生成更新日志，根据分支名部署到对应环境，根据 Tag 确定版本号。分支名和提交信息不统一，这些自动化就没法做。</p>
+<p>大厂做 Git 规范，目的是省事。统一约定之后，同事之间看分支名和提交记录就能知道对方改了什么，出问题时能查到来源，重复的工作可以交给脚本和流水线。</p>
+<p>一套 Git 规范通常包括四部分：<strong>分支怎么建、提交怎么写、合并前怎么审查、用什么工具保证执行</strong>。下面按这个顺序介绍。</p>
+<hr>
+<h2 id="一、分支模型与命名"><a href="#一、分支模型与命名" class="headerlink" title="一、分支模型与命名"></a>一、分支模型与命名</h2><p>分支模型规定了代码从开发到上线经过哪些分支。主流的有三种，主要区别在于发布频率。</p>
+<p><strong>Git Flow</strong> 由 Vincent Driessen 在 2010 年提出，是三种模型里分支最多、流程最完整的一种，很多大厂至今仍在使用。它有两条长期分支：<code>master</code>（或 <code>main</code>）只存放已发布的稳定版本，不允许直接提交；<code>develop</code> 用于汇总日常开发的代码。另外有三类临时分支：开发新功能时从 <code>develop</code> 拉出 <code>feature</code> 分支，完成后合回 <code>develop</code>；准备发版时从 <code>develop</code> 拉出 <code>release</code> 分支做测试和修复，通过后同时合入 <code>master</code> 和 <code>develop</code>；线上出现紧急问题时从 <code>master</code> 拉出 <code>hotfix</code> 分支，修复后同样合回这两条分支。它适合有固定版本计划、需要同时维护多个版本的项目。</p>
+<p><strong>GitHub Flow</strong> 是 GitHub 官方推荐的流程，只有一条长期分支 <code>main</code>。开发者从 <code>main</code> 拉出 <code>feature</code> 分支，开发完成后发起 Pull Request，审查通过后合并，合并后立即部署。它没有 <code>develop</code> 和 <code>release</code> 分支，规则少，适合持续交付、频繁上线的中小团队。</p>
+<p><strong>主干开发（Trunk-Based Development）</strong> 是 Google 采用的方式。所有人都基于主干开发，临时分支存在时间不超过一到三天，主干要保证随时可以部署。没开发完的功能用功能开关（Feature Toggle）控制：代码先合入，开关关闭，用户看不到。这种方式要求团队有完善的自动化测试和部署能力。</p>
+<p>三种模型的对比如下：</p>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Git Flow</th>
+<th>GitHub Flow</th>
+<th>主干开发</th>
+</tr>
+</thead>
+<tbody><tr>
+<td>复杂度</td>
+<td>高</td>
+<td>低</td>
+<td>中</td>
+</tr>
+<tr>
+<td>适合团队</td>
+<td>大团队</td>
+<td>中小团队</td>
+<td>任何规模</td>
+</tr>
+<tr>
+<td>发布方式</td>
+<td>按版本发布</td>
+<td>持续交付</td>
+<td>持续交付</td>
+</tr>
+<tr>
+<td>多版本维护</td>
+<td>支持</td>
+<td>不支持</td>
+<td>有限支持</td>
+</tr>
+</tbody></table>
+<p>大厂一般不会原样照搬其中一种。Google 用主干开发，阿里用的是简化后的 Git Flow，腾讯建议各团队根据自身情况定制。</p>
+<p>五六个人的小团队如果觉得 Git Flow 分支太多、流程繁琐，可以用简化版：只保留 <code>master</code> 和 <code>develop</code> 两条长期分支，功能分支从 <code>develop</code> 拉，紧急修复从 <code>master</code> 拉，不建 <code>release</code> 分支，用 Tag 标记版本。很多中小团队用的就是这种方式。</p>
+<p>确定模型之后，还要统一分支命名，目的是看到分支名就知道它的用途。常用格式是 <code>类型/描述</code>，例如 <code>feature/user-login</code>、<code>bugfix/login-timeout</code>、<code>hotfix/payment-crash</code>、<code>release/v2.1.0</code>。大厂一般还有两条要求：一是分支名里要带需求单或故障单编号，例如 <code>feature/REQ-1024-order-refund</code>，方便从分支直接查到对应需求；二是描述要写清楚改动内容，不允许出现 <code>feature/aaa</code>、<code>feature/test</code> 这类名字。</p>
+<hr>
+<h2 id="二、提交信息（Commit-Message）"><a href="#二、提交信息（Commit-Message）" class="headerlink" title="二、提交信息（Commit Message）"></a>二、提交信息（Commit Message）</h2><p>Commit Message 有三个用途：Reviewer 通过它了解每次改动的目的；工具通过解析它生成版本更新日志；排查线上问题时，<code>git blame</code> 显示的也是这条信息。如果只写一个 <code>fix</code>，这三件事都做不了。</p>
+<p>大厂普遍采用 <strong>Conventional Commits</strong> 规范，格式如下：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br></pre></td><td class="code"><pre><span class="line">&lt;type&gt;(&lt;scope&gt;): &lt;subject&gt;</span><br></pre></td></tr></table></figure>
+
+<p><code>type</code> 表示改动类型，常用的有：<code>feat</code>（新功能）、<code>fix</code>（修复 Bug）、<code>docs</code>（文档）、<code>style</code>（代码格式，不影响逻辑）、<code>refactor</code>（重构）、<code>perf</code>（性能优化）、<code>test</code>（测试）、<code>chore</code>（构建或工具变动）。<code>scope</code> 可选，表示改动涉及的模块。<code>subject</code> 是一句话描述。例如：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br></pre></td><td class="code"><pre><span class="line">feat(order): add refund api</span><br><span class="line">fix(payment): fix amount precision loss on refund</span><br><span class="line">refactor(order): simplify order query logic</span><br><span class="line">chore: upgrade spring boot to 3.2</span><br></pre></td></tr></table></figure>
+
+<p>subject 的写法有几条约定：用一般现在时和祈使句（写 <code>add</code>，不写 <code>added</code> 或 <code>I added</code>），首字母小写，结尾不加句号，长度不超过 50 个字符。统一写法便于阅读，也便于工具解析。</p>
+<p>改动较复杂时，可以在标题下空一行写正文，说明问题原因、解决方案、影响范围和测试情况：</p>
+<figure class="highlight text"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br></pre></td><td class="code"><pre><span class="line">fix(order): prevent duplicate orders on double click</span><br><span class="line"></span><br><span class="line">问题原因：提交订单接口没有幂等校验，用户快速双击会生成两笔订单。</span><br><span class="line">解决方案：基于请求 token + Redis 锁实现接口幂等。</span><br><span class="line">影响范围：仅涉及 /api/order/submit 接口。</span><br><span class="line">测试情况：已补充单元测试和并发测试，测试环境验证通过。</span><br><span class="line"></span><br><span class="line">Closes: BUG-2048</span><br></pre></td></tr></table></figure>
+
+<p>关于提交粒度，有三条原则。第一，一次提交只解决一个或一类问题，不要把修 Bug、改格式、加功能放在同一个 commit 里。第二，单次提交建议不超过 300 行，大厂一般要求一个 PR 不超过 500 到 800 行。第三，提交前要自测通过。</p>
+<hr>
+<h2 id="三、代码审查（Code-Review）"><a href="#三、代码审查（Code-Review）" class="headerlink" title="三、代码审查（Code Review）"></a>三、代码审查（Code Review）</h2><p>分支和提交规范管的是代码怎么写、怎么组织，Code Review 管的是代码质量。</p>
+<p>测试能验证代码是否按预期运行，但设计缺陷、性能隐患、可读性差这类问题，测试很难发现，需要人来看。Code Review 还有两个作用：新人通过看老员工的代码熟悉项目规范；多人协作时，代码风格不一致的问题也在这一步解决。</p>
+<p>为了保证每次合并都经过审查，大厂会在代码平台上为主分支配置<strong>分支保护规则</strong>：禁止直接 push 到 <code>main</code> 或 <code>master</code>，所有代码必须通过 Pull Request 合入；合并前必须通过 CI 检查，并且至少有两名审批人同意，核心项目要求三人。</p>
+<p>团队一般还会提供统一的 PR 模板，要求写明变更描述、关联的需求或 Issue、改动内容和测试情况，并附一份自查清单：代码是否符合风格指南，测试覆盖率是否达标（大厂一般要求不低于 80%），是否引入了不必要的依赖，文档是否已更新，是否影响现有功能。信息填完整了，Reviewer 就不需要再反复询问改动背景。</p>
+<hr>
+<h2 id="四、用工具保证执行"><a href="#四、用工具保证执行" class="headerlink" title="四、用工具保证执行"></a>四、用工具保证执行</h2><p>规范写好之后，还需要工具来检查，否则很难保证每个人都遵守。大厂的做法是在本地提交和服务端合并两个环节都加检查。</p>
+<p>本地这一层，前端项目常用 <strong>husky + commitlint</strong>：husky 用来配置 Git 钩子，commitlint 在每次 <code>git commit</code> 时检查提交信息，格式不符合的提交会被拒绝。配置如下：</p>
+<figure class="highlight js"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br><span class="line">3</span><br><span class="line">4</span><br><span class="line">5</span><br><span class="line">6</span><br><span class="line">7</span><br><span class="line">8</span><br><span class="line">9</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment">// commitlint.config.js</span></span><br><span class="line"><span class="variable language_">module</span>.<span class="property">exports</span> = &#123;</span><br><span class="line">  <span class="attr">extends</span>: [<span class="string">&#x27;@commitlint/config-conventional&#x27;</span>],</span><br><span class="line">  <span class="attr">rules</span>: &#123;</span><br><span class="line">    <span class="string">&#x27;type-enum&#x27;</span>: [<span class="number">2</span>, <span class="string">&#x27;always&#x27;</span>,</span><br><span class="line">      [<span class="string">&#x27;feat&#x27;</span>, <span class="string">&#x27;fix&#x27;</span>, <span class="string">&#x27;docs&#x27;</span>, <span class="string">&#x27;style&#x27;</span>, <span class="string">&#x27;refactor&#x27;</span>, <span class="string">&#x27;perf&#x27;</span>, <span class="string">&#x27;test&#x27;</span>, <span class="string">&#x27;chore&#x27;</span>]],</span><br><span class="line">    <span class="string">&#x27;subject-max-length&#x27;</span>: [<span class="number">2</span>, <span class="string">&#x27;always&#x27;</span>, <span class="number">50</span>],</span><br><span class="line">  &#125;,</span><br><span class="line">&#125;;</span><br></pre></td></tr></table></figure>
+
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line"><span class="comment"># .husky/commit-msg</span></span><br><span class="line">npx --no -- commitlint --edit <span class="string">&quot;<span class="variable">$1</span>&quot;</span></span><br></pre></td></tr></table></figure>
+
+<p>代码本身也可以在 pre-commit 钩子里检查：运行格式化工具（如 Prettier、Black）、静态检查（如 ESLint、Checkstyle）和类型检查（如 TypeScript、mypy），不通过就无法提交。分支名可以写一个脚本在 push 前检查，前缀不是 <code>feature/</code>、<code>bugfix/</code>、<code>hotfix/</code>、<code>release/</code>、<code>chore/</code> 的分支会被拒绝。阿里云效等平台也在仓库设置里提供了分支命名和合并方向的限制。</p>
+<p>本地钩子可以被跳过，所以服务端的 <strong>CI&#x2F;CD 流水线</strong>还要再检查一遍。大厂通常设置几道”质量门禁”：代码能编译通过；单元测试全部通过，覆盖率不低于 80%；代码风格检查通过；安全扫描没有高危漏洞。有一项不通过，代码就不能合入主分支。</p>
+<hr>
+<h2 id="五、一个需求从开发到上线的过程"><a href="#五、一个需求从开发到上线的过程" class="headerlink" title="五、一个需求从开发到上线的过程"></a>五、一个需求从开发到上线的过程</h2><p>下面用一个”订单退款”需求为例，把前面几部分串起来：</p>
+<div class="mermaid-wrap"><pre class="mermaid-src" data-config="{}" hidden>
+    flowchart LR
+    A[&quot;创建分支&lt;br&#x2F;&gt;feature&#x2F;REQ-1024-order-refund&quot;] --&gt; B[&quot;开发并分批提交&lt;br&#x2F;&gt;pre-commit + commitlint 检查&quot;]
+    B --&gt; C[&quot;Push 并发起 PR&quot;]
+    C --&gt; D[&quot;CI 检查&lt;br&#x2F;&gt;编译 &#x2F; 测试 &#x2F; 覆盖率 &#x2F; 安全扫描&quot;]
+    D --&gt; E[&quot;Code Review&lt;br&#x2F;&gt;至少两人审批&quot;]
+    E --&gt; F[&quot;合入 develop&quot;]
+    F --&gt; G[&quot;随版本合入 master&lt;br&#x2F;&gt;打 Tag v2.1.0&quot;]
+    G --&gt; H[&quot;自动部署上线&quot;]
+    D -. 不通过 .-&gt; B
+    E -. 需要修改 .-&gt; B
+  </pre></div>
+
+<p>开发者小王拿到需求单 REQ-1024，从 <code>develop</code> 拉出分支 <code>feature/REQ-1024-order-refund</code>。开发时他把改动分成几次提交，每次 <code>git commit</code> 时，pre-commit 钩子会格式化代码并做静态检查，commitlint 检查提交信息，比如 <code>feat(order): add refund api</code>。</p>
+<p>功能完成后，他把分支推到远程，发起 Pull Request，按模板填写改动说明和测试情况。CI 依次执行编译、单元测试、覆盖率统计和安全扫描，全部通过。两位同事审查后提了一处修改意见，小王改完重新提交，审批通过，代码合入 <code>develop</code>。</p>
+<p>发版时，这个功能和其他改动一起合入 <code>master</code>，然后按<strong>语义化版本</strong>规范打 Tag。语义化版本号的格式是”主版本号.次版本号.修订号”：有不兼容的 API 变更时升主版本号，新增向下兼容的功能时升次版本号，只做向下兼容的 Bug 修复时升修订号。这次新增了退款功能，版本从 <code>v2.0.3</code> 升到 <code>v2.1.0</code>：</p>
+<figure class="highlight bash"><table><tr><td class="gutter"><pre><span class="line">1</span><br><span class="line">2</span><br></pre></td><td class="code"><pre><span class="line">git tag -a v2.1.0 -m <span class="string">&quot;release: v2.1.0 支持订单退款&quot;</span></span><br><span class="line">git push origin v2.1.0</span><br></pre></td></tr></table></figure>
+
+<p>Tag 推送后，流水线自动部署到生产环境，并根据这个版本里的 <code>feat</code> 和 <code>fix</code> 提交生成更新日志。</p>
+<p>这个过程中任何一步不通过，都要修改后重新提交。如果以后这个功能出了问题，值班同学用 <code>git blame</code> 能看到 <code>feat(order): add refund api</code>，再通过它找到对应的 PR、需求单 REQ-1024 和当时的审查记录。</p>
+<hr>
+<h2 id="六、成本与起步建议"><a href="#六、成本与起步建议" class="headerlink" title="六、成本与起步建议"></a>六、成本与起步建议</h2><p>推行规范也有成本：需要配置和维护工具；团队刚开始用时要花几周适应；团队规模和业务变化后，规范也要跟着调整。另外，规范不宜定得太复杂，如果每次提交都要查文档，反而会降低效率。</p>
+<p>团队规模越大，没有规范的代价越高。分支命名混乱可能导致部署错版本，提交信息不清楚会拖慢线上问题排查，未经审查的代码可能把 Bug 带到生产环境。</p>
+<p>如果团队目前还没有任何规范，建议先做三件事：</p>
+<ol>
+<li><strong>统一 Commit Message 格式</strong>：采用 Conventional Commits，配合 commitlint 检查。成本低，见效快。</li>
+<li><strong>确定分支模型</strong>：最简单的版本是 <code>master</code> 对应线上、<code>develop</code> 用于开发、<code>feature</code> 分支开发具体功能。</li>
+<li><strong>开启 Code Review</strong>：先要求每次合入至少有一个人看过，再逐步完善。</li>
+</ol>
+</article><div class="post-copyright"><div class="post-copyright__author"><span class="post-copyright-meta"><i class="fas fa-circle-user fa-fw"></i>文章作者: </span><span class="post-copyright-info"><a href="https://github.com/Mango03111">Mango</a></span></div><div class="post-copyright__type"><span class="post-copyright-meta"><i class="fas fa-square-arrow-up-right fa-fw"></i>文章链接: </span><span class="post-copyright-info"><a href="https://superbigmango.top/posts/253d1045.html">https://superbigmango.top/posts/253d1045.html</a></span></div><div class="post-copyright__notice"><span class="post-copyright-meta"><i class="fas fa-circle-exclamation fa-fw"></i>版权声明: </span><span class="post-copyright-info">本博客所有文章除特别声明外，均采用 <a href="https://creativecommons.org/licenses/by-nc-sa/4.0/" target="_blank">CC BY-NC-SA 4.0</a> 许可协议。转载请注明来源 <a href="https://superbigmango.top" target="_blank">SuperBigMango</a>！</span></div></div><div class="tag_share"><div class="post-meta__tag-list"><a class="post-meta__tags" href="/tags/Code/">Code</a><a class="post-meta__tags" href="/tags/Research/">Research</a><a class="post-meta__tags" href="/tags/git/">git</a></div><div class="post-share"><div class="social-share" data-image="https://a.tuchuangyun.top/autoupload/sGsLTdNbILw_FMc-EyyWvNiO_OyvX7mIgxFBfDMDErs/20260401/SGAx/3000X2249/cover03.jpg" data-sites="facebook,x,wechat,weibo,qq"></div><link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/css/share.min.css" media="print" onload="this.media='all'"><script src="https://cdn.jsdelivr.net/npm/butterfly-extsrc@1.1.6/sharejs/dist/js/social-share.min.js" defer></script></div></div><nav class="pagination-post" id="pagination"><a class="pagination-related full-width" href="/posts/4d8cc5b9.html" title="NCCL双卡P2P带宽调优实录-ACS重定向"><img class="cover" src="https://img.pagehost.cn/autoupload/sGsLTdNbILw_FMc-EyyWvNiO_OyvX7mIgxFBfDMDErs/20260617/KOGS/1600X577/cover10.jpg" onerror="onerror=null;src='/img/4041.png'" alt="cover of next post" loading='lazy'><div class="info text-right"><div class="info-1"><div class="info-item-1">下一篇</div><div class="info-item-2">NCCL双卡P2P带宽调优实录-ACS重定向</div></div><div class="info-2"><div class="info-item-1">最近在调试一台双卡服务器：两张 NVIDIA RTX PRO 4500 Blackwell（32GB，无 NVLink）挂在同一颗 Broadcom PEX890xx PCIe Gen5 交换机下。装好驱动执行 nvidia-smi topo -m，两卡拓扑关系显示为 PIX（经由单颗 PCIe Switch 互联）。按照这一拓扑，GPU 之间的 P2P 流量应当在交换机内部直接转发，不需要经过 CPU 根复合体（Root Complex，简称 RC）。 但实测 nccl-tests 时，数据明显偏低：sendrecv 和 all_reduce 的总线带宽（busbw）只有 5.16 GB&#x2F;s 左右。对比社区里同款 PEX890xx 交换机搭配 RTX PRO 6000 的公开测试数据（busbw 37–41 GB&#x2F;s），当前带宽只有正常水平的 12% 左右。 排查后确认，硬件与物理链路本身没有问题，原因是主板固件默认开启了 PCIe ACS（Access Control Services）重定向，导致交换机下的 P2P 流量全部被强制上送到根复合体折返。将 ...</div></div></div></a></nav><div class="relatedPosts"><div class="headline"><i class="fas fa-thumbs-up fa-fw"></i><span>相关推荐</span></div><div class="relatedPosts-list"><a class="pagination-related" href="/posts/33a96c5a.html" title="GitHub贡献图异常增长排查与修复记录"><img class="cover" src="https://a.tuchuangyun.top/autoupload/sGsLTdNbILw_FMc-EyyWvNiO_OyvX7mIgxFBfDMDErs/20260401/yCWh/2560X1440/cover04.png" alt="cover" loading='lazy'><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="fas fa-history fa-fw"></i> 2026-05-12</div><div class="info-item-2">GitHub贡献图异常增长排查与修复记录</div></div><div class="info-2"><div class="info-item-1">摘要这次问题的表象是：GitHub 贡献图里 Mango03111/Mango03111.github.io 仓库的 commit contributions 不断上涨，早期看起来像是 3 月 11 日单日统计异常，后来发现所有与这个博客仓库相关的提交日期都在按不同倍数增长。最终确认：博客仓库存在 源码分支 hexo 和 部署分支 main 两套历史；main 原本既是 GitHub Pages 发布分支，又是仓库默认分支。GitHub 会把默认分支上的 commit 纳入贡献统计，因此部署产物分支上的 Site updated 提交被计入贡献图。再叠加 GitHub Pages &#x2F; Actions 的构建触发，贡献图出现了逐步重复计数的现象。  关键词：GitHub Contributions、GitHub Pages、Hexo、默认分支、部署分支、Actions、pages-build-deployment、.deploy_git  最终有效处理是：  关闭仓库 GitHub Actions 后，异常贡献不再继续上涨。 将仓库默认分支从部署分支 main 切换为源码...</div></div></div></a><a class="pagination-related" href="/posts/7b15d684.html" title="HCCL_stream_signal_memory原理及使用方法"><img class="cover" src="https://img.pagehost.cn/autoupload/sGsLTdNbILw_FMc-EyyWvNiO_OyvX7mIgxFBfDMDErs/20260617/ewhr/1920X696/cover09.jpg" alt="cover" loading='lazy'><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="fas fa-history fa-fw"></i> 2026-09-28</div><div class="info-item-2">HCCL_stream_signal_memory原理及使用方法</div></div><div class="info-2"><div class="info-item-1">核心流程梳理主要流程函数 RunAsync：总调度，分三步 RunPreCopy：准备数据，部分rank与邻居先做一次规约或拷贝 RunAllReduceHDOptim：主规约过程，分多步，每步与不同邻居通信 RunFinalStep：处理非2的幂次时的收尾    关键数据结构 userMemIn：用户输入数据 **outputMem_**：算法内部buffer，存放中间结果 userMemOut：最终输出 links：与其他rank的通信链路 **meshStreams_**：多stream支持  以4个NPU为例（rankSize&#x3D;4, base&#x3D;2, nSteps&#x3D;2） 每个NPU初始有自己的输入数据 目标：所有NPU最终都拿到全局规约（如sum）结果  4个NPU的AllReduce通信过程步骤分解步骤0：数据准备（RunPreCopy） 每个NPU把自己的输入数据拷贝到outputMem_ 某些NPU与邻居先做一次规约或数据交换  步骤1：第一次规约（step&#x3D;1） 每个NPU与“距离为1”的邻居（rank异或1）交换数据并做规约...</div></div></div></a><a class="pagination-related" href="/posts/1070beb0.html" title="GitHub SSH Key 配置指南"><img class="cover" src="https://a.tuchuangyun.top/autoupload/sGsLTdNbILw_FMc-EyyWvNiO_OyvX7mIgxFBfDMDErs/20260316/Xa1W/1280X853/image.png" alt="cover" loading='lazy'><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="fas fa-history fa-fw"></i> 2026-06-10</div><div class="info-item-2">GitHub SSH Key 配置指南</div></div><div class="info-2"><div class="info-item-1">在日常开发中，GitHub 是最常用的代码托管平台之一。当我们更换电脑、重装系统或重新配置开发环境时，SSH Key 的配置是非常重要的一步。 使用 SSH 方式连接 GitHub 可以避免每次 push 代码都输入用户名和密码，同时也更加安全和高效。 这篇文章将从零开始介绍 GitHub SSH Key 的完整配置流程。  为什么推荐使用 SSH 连接 GitHubGitHub 支持两种访问方式：  HTTPS SSH  两种方式的区别：    方式 特点    HTTPS 每次操作可能需要输入账号密码   SSH 使用密钥认证，不需要反复输入密码   在开发环境中，大多数开发者都会选择 SSH 方式，因为：  使用更加方便 安全性更高 适合长期开发环境   生成 SSH Key首先需要在本地生成 SSH 密钥。 打开终端执行： 1ssh-keygen -t rsa -C &quot;your_email@example.com&quot;  参数说明：  -t rsa：指定密钥类型为 RSA -C：添加备注信息，通常填写 GitHub 邮箱  执行命令后会提示： 1Enter...</div></div></div></a><a class="pagination-related" href="/posts/8da2c97d.html" title="Ubuntu 24.04 下 ToDesk 远控黑屏&#x2F;卡进度条问题解决记录"><img class="cover" src="https://a.tuchuangyun.top/autoupload/sGsLTdNbILw_FMc-EyyWvNiO_OyvX7mIgxFBfDMDErs/20260401/SGAx/3000X2249/cover03.jpg" alt="cover" loading='lazy'><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="fas fa-history fa-fw"></i> 2026-04-30</div><div class="info-item-2">Ubuntu 24.04 下 ToDesk 远控黑屏&#x2F;卡进度条问题解决记录</div></div><div class="info-2"><div class="info-item-1">安装 Ubuntu 24.04 LTS 后，ToDesk 远程控制软件可能会出现无法正常被控的问题。表面上看，设备在线、软件也能启动，但其他电脑发起远控时，连接进度条会卡住，甚至进入黑屏状态。 本文记录一次 Ubuntu 24.04 环境下 ToDesk 远控异常的排查和解决过程。  问题现象系统环境如下：  系统版本：Ubuntu 24.04.1 LTS ToDesk 版本：4.7.2.0  遇到的问题主要有： Ubuntu 电脑可以正常使用 ToDesk 去远控其他设备，但偶尔会出现窗口闪烁。 其他电脑也能看到这台 Ubuntu 设备在线，但发起远控后无法真正进入桌面。连接进度条可能卡在一半，也可能卡到 100% 后黑屏。 与此同时，Ubuntu 被控端会提示“正在被远控”，但实际上控制端并不能看到桌面，也无法正常操作。 也就是说，ToDesk 的连接似乎已经建立，但远程画面没有正常传输出来。  问题原因Ubuntu 24.04 默认使用的显示管理器通常是 gdm3。在本次问题中，ToDesk 在 gdm3 环境下可以启动，也可以显示设备在线，但作为被控端时无法正常输出远程桌...</div></div></div></a><a class="pagination-related" href="/posts/d2cad145.html" title="ib网卡隔离配置记录"><img class="cover" src="https://img.pagehost.cn/autoupload/sGsLTdNbILw_FMc-EyyWvNiO_OyvX7mIgxFBfDMDErs/20260617/kavL/3840X1295/cover08.jpg" alt="cover" loading='lazy'><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="fas fa-history fa-fw"></i> 2026-06-11</div><div class="info-item-2">ib网卡隔离配置记录</div></div><div class="info-2"><div class="info-item-1">背景在一台 Ubuntu 24.04 服务器上，机器插入了两张高速网卡，每张网卡提供两个光模块口，因此一共有四个可配置的高速网口。计划为四个网口分别配置如下 IP 地址：    网口 IP 地址 隔离命名空间    ens3f0np0 10.0.0.101/24 ns101   ens3f1np1 10.0.0.102/24 ns102   ens6f0np0 10.0.0.103/24 ns103   ens6f1np1 10.0.0.104/24 ns104   最终目标是将四个光口都接入交换机，并让这些 IP 之间的访问必须经过物理网口出到交换机，再由交换机转发回来，而不是被 Linux 本机网络栈直接在机内转发。 在正式接交换机之前，先用两根光纤做点对点连通性测试： 12ens3f0np0 &lt;----光纤----&gt; ens3f1np1ens6f0np0 &lt;----光纤----&gt; ens6f1np1  也就是： 12ns101 / 10.0.0.101  &lt;----&gt;  ns102 / 10.0.0.102ns103 / 10.0.0.1...</div></div></div></a><a class="pagination-related" href="/posts/9792cd8b.html" title="【随时随地想工作？】herdr+异地组网 支撑Agent时代的无缝工作流"><img class="cover" src="https://imgaly.51shazhu.com/autoupload/fsavu/20261003/4fTl/1600X460/image.png" alt="cover" loading='lazy'><div class="info text-center"><div class="info-1"><div class="info-item-1"><i class="fas fa-history fa-fw"></i> 2026-10-03</div><div class="info-item-2">【随时随地想工作？】herdr+异地组网 支撑Agent时代的无缝工作流</div></div><div class="info-2"><div class="info-item-1">你在做项目的时候，是不是也遇到过这些问题？  每次都开一堆终端，写代码的、跑服务的、看日志的，窗口顺序一乱，就得挨个点开找。 远程连接的窗口关了，里面的终端和 Agent 也跟着断了。再连上去，又要找目录、启动 Agent、找回之前的对话。 在一台电脑上开的终端，换到另一台电脑就接不上，还得重新打开一遍。 想同时用几个模型、让多个 Agent 分工，结果自己先忙着在窗口之间来回切。 服务器放在家里或者办公室，没有公网 IP，出了局域网就不知道怎么连。 手边没有电脑，只有手机，想看看任务跑到哪了，或者补一句要求，也不方便。  单独看，每个问题都能找到办法。放到一起，就会发现：光能远程连接还不够，终端得留得住，任务得找得到，换设备以后还得接得上。 你可能已经想到 tmux 了。确实，会话保持和多终端管理，它早就能做。这里我想分享的是另一套组合：herdr + Tailscale + Termius，需要远程桌面时再用 ToDesk。重点聊这些工具怎么配合，以及用它们可以怎样安排工作。 先让任务有个固定的地方这套方法里，代码、环境和 Agent 都放在服务器上。家里的一台主机、办公室的...</div></div></div></a></div></div></div><div class="aside-content" id="aside-content"><div class="card-widget card-info text-center"><div class="avatar-img"><img src="/img/mango_avatar.png" onerror="this.onerror=null;this.src='/img/67-meme-67.gif'" alt="avatar"/ loading='lazy'></div><div class="author-info-name">Mango</div><div class="author-info-description">给时光以生命，给岁月以文明</div><div class="site-data"><a href="/archives/"><div class="headline">文章</div><div class="length-num">40</div></a><a href="/tags/"><div class="headline">标签</div><div class="length-num">12</div></a><a href="/categories/"><div class="headline">分类</div><div class="length-num">7</div></a></div><div class="card-info-social-icons"><a class="social-icon" href="https://github.com/Mango03111" target="_blank" title="Github"><i class="fab fa-github" style="color: #24292e;"></i></a><a class="social-icon" href="mailto:yixuanhao_xidian@foxmail.com" target="_blank" title="Email"><i class="fas fa-envelope" style="color: #24292e;"></i></a></div></div><div class="card-widget card-announcement"><div class="item-headline"><i class="fas fa-bullhorn fa-shake"></i><span>公告</span></div><div class="announcement_content">欢迎来到Big Mango的空间！</div></div><div class="sticky_layout"><div class="card-widget" id="card-toc"><div class="item-headline"><i class="fas fa-stream"></i><span>目录</span><span class="toc-percentage"></span></div><div class="toc-content"><ol class="toc"><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%80%E3%80%81%E5%88%86%E6%94%AF%E6%A8%A1%E5%9E%8B%E4%B8%8E%E5%91%BD%E5%90%8D"><span class="toc-text">一、分支模型与命名</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%8C%E3%80%81%E6%8F%90%E4%BA%A4%E4%BF%A1%E6%81%AF%EF%BC%88Commit-Message%EF%BC%89"><span class="toc-text">二、提交信息（Commit Message）</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%B8%89%E3%80%81%E4%BB%A3%E7%A0%81%E5%AE%A1%E6%9F%A5%EF%BC%88Code-Review%EF%BC%89"><span class="toc-text">三、代码审查（Code Review）</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%9B%9B%E3%80%81%E7%94%A8%E5%B7%A5%E5%85%B7%E4%BF%9D%E8%AF%81%E6%89%A7%E8%A1%8C"><span class="toc-text">四、用工具保证执行</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E4%BA%94%E3%80%81%E4%B8%80%E4%B8%AA%E9%9C%80%E6%B1%82%E4%BB%8E%E5%BC%80%E5%8F%91%E5%88%B0%E4%B8%8A%E7%BA%BF%E7%9A%84%E8%BF%87%E7%A8%8B"><span class="toc-text">五、一个需求从开发到上线的过程</span></a></li><li class="toc-item toc-level-2"><a class="toc-link" href="#%E5%85%AD%E3%80%81%E6%88%90%E6%9C%AC%E4%B8%8E%E8%B5%B7%E6%AD%A5%E5%BB%BA%E8%AE%AE"><span class="toc-text">六、成本与起步建议</span></a></li></ol></div></div><div class="card-widget card-recent-post"><div class="item-headline"><i class="fas fa-history"></i><span>最新文章</span></div><div class="aside-list"><div class="aside-list-item"><a class="thumbnail" href="/posts/253d1045.html" title="一线大厂的 Git 规范：分支、提交、审查与工具"><img src="https://a.tuchuangyun.top/autoupload/sGsLTdNbILw_FMc-EyyWvNiO_OyvX7mIgxFBfDMDErs/20260401/SGAx/3000X2249/cover03.jpg" onerror="this.onerror=null;this.src='/img/4041.png'" alt="一线大厂的 Git 规范：分支、提交、审查与工具"/ loading='lazy'></a><div class="content"><a class="title" href="/posts/253d1045.html" title="一线大厂的 Git 规范：分支、提交、审查与工具">一线大厂的 Git 规范：分支、提交、审查与工具</a><time datetime="2026-12-23T08:14:39.000Z" title="发表于 2026-12-23 16:14:39">2026-12-23</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/posts/4d8cc5b9.html" title="NCCL双卡P2P带宽调优实录-ACS重定向"><img src="https://img.pagehost.cn/autoupload/sGsLTdNbILw_FMc-EyyWvNiO_OyvX7mIgxFBfDMDErs/20260617/KOGS/1600X577/cover10.jpg" onerror="this.onerror=null;this.src='/img/4041.png'" alt="NCCL双卡P2P带宽调优实录-ACS重定向"/ loading='lazy'></a><div class="content"><a class="title" href="/posts/4d8cc5b9.html" title="NCCL双卡P2P带宽调优实录-ACS重定向">NCCL双卡P2P带宽调优实录-ACS重定向</a><time datetime="2026-12-16T04:36:31.000Z" title="发表于 2026-12-16 12:36:31">2026-12-16</time></div></div><div class="aside-list-item"><a class="thumbnail" href="/posts/9792cd8b.html" title="【随时随地想工作？】herdr+异地组网 支撑Agent时代的无缝工作流"><img src="https://imgaly.51shazhu.com/autoupload/fsavu/20261003/4fTl/1600X460/image.png" onerror="this.onerror=null;this.src='/img/4041.png'" alt="【随时随地想工作？】herdr+异地组网 支撑Agent时代的无缝工作流"/ loading='lazy'></a><div class="content"><a class="title" href="/posts/9792cd8b.html" title="【随时随地想工作？】herdr+异地组网 支撑Agent时代的无缝工作流">【随时随地想工作？】herdr+异地组网 支撑Agent时代的无缝工作流</a><time datetime="2026-10-03T09:08:11.000Z" title="发表于 2026-10-03 17:08:11">2026-10-03</time></div></div></div></div></div></div></main><footer id="footer" style="background: transparent;"><div class="footer-other"><div class="footer-copyright"><span class="copyright">&copy;&nbsp;2025 - 2026 By Mango</span><span class="framework-info"><span>框架 </span><a href="https://hexo.io">Hexo 7.3.0</a><span class="footer-separator">|</span><span>主题 </span><a href="https://github.com/jerryc127/hexo-theme-butterfly">Butterfly 5.5.2</a></span></div><div class="footer_custom_text"><p><a style="margin-inline:5px" target="_blank" href="https://github.com/"><img src="https://img.shields.io/badge/Source-Github-d021d6?style=flat&logo=GitHub" title="本站项目由Github托管" loading='lazy'></a><a style="margin-inline:5px" target="_blank" href="http://creativecommons.org/licenses/by-nc-sa/4.0/"><img src="https://img.shields.io/badge/Copyright-BY--NC--SA%204.0-d42328?style=flat&logo=Claris" title="本站采用知识共享署名-非商业性使用-相同方式共享4.0国际许可协议进行许可" loading='lazy'></a></p></div><script type="text/javascript" id="maid-script" src="https://unpkg.com/mermaid@undefined/dist/mermaid.min.js?v=undefined"></script><script>if (window.mermaid) {
+  var options = JSON.parse(document.getElementById('maid-script').getAttribute('mermaidoptioins'));
+  mermaid.initialize(options);
+}</script></div></footer></div><div id="rightside"><div id="rightside-config-hide"><button id="readmode" type="button" title="阅读模式"><i class="fas fa-book-open"></i></button><button id="darkmode" type="button" title="日间和夜间模式切换"><i class="fas fa-adjust"></i></button><button id="hide-aside-btn" type="button" title="单栏和双栏切换"><i class="fas fa-arrows-alt-h"></i></button></div><div id="rightside-config-show"><button id="rightside-config" type="button" title="设置"><i class="fas fa-cog fa-spin"></i></button><button class="close" id="mobile-toc-button" type="button" title="目录"><i class="fas fa-list-ul"></i></button><button id="go-up" type="button" title="回到顶部"><span class="scroll-percent"></span><i class="fas fa-arrow-up"></i></button><button id="go-down" type="button" title="直达底部" onclick="btf.scrollToDest(document.body.scrollHeight, 500)"><i class="fas fa-arrow-down"></i></button><button id="auto-scroll-btn" type="button" title="自动向下滚动"><i class="fas fa-rotate-right"></i></button></div></div><div><script src="/js/utils.js?v=5.5.2"></script><script src="/js/main.js?v=5.5.2"></script><div class="js-pjax"><script>(() => {
+  const loadMathjax = () => {
+    if (!window.MathJax) {
+      window.MathJax = {
+        loader: {
+          load: [
+            // Four font extension packages (optional)
+            //- '[tex]/bbm',
+            //- '[tex]/bboldx',
+            //- '[tex]/dsfont',
+            '[tex]/mhchem'
+          ],
+          paths: {
+            'mathjax-newcm': '[mathjax]/../@mathjax/mathjax-newcm-font',
+
+            //- // Four font extension packages (optional)
+            //- 'mathjax-bbm-extension': '[mathjax]/../@mathjax/mathjax-bbm-font-extension',
+            //- 'mathjax-bboldx-extension': '[mathjax]/../@mathjax/mathjax-bboldx-font-extension',
+            //- 'mathjax-dsfont-extension': '[mathjax]/../@mathjax/mathjax-dsfont-font-extension',
+            'mathjax-mhchem-extension': '[mathjax]/../@mathjax/mathjax-mhchem-font-extension'
+          }
+        },
+        output: {
+          font: 'mathjax-newcm',
+        },
+        tex: {
+          inlineMath: [['$', '$'], ['\\(', '\\)']],
+          tags: 'none',
+          packages: {
+            '[+]': [
+              'mhchem'
+            ]
+          }
+        },
+        chtml: {
+          scale: 1.1
+        },
+        options: {
+          enableMenu: true,
+          menuOptions: {
+            settings: {
+              enrich: false  // Turn off Braille and voice narration text automatic generation
+            }
+          },
+          renderActions: {
+            findScript: [10, doc => {
+              for (const node of document.querySelectorAll('script[type^="math/tex"]')) {
+                const display = !!node.type.match(/; *mode=display/)
+                const math = new doc.options.MathItem(node.textContent, doc.inputJax[0], display)
+                const text = document.createTextNode('')
+                node.parentNode.replaceChild(text, node)
+                math.start = {node: text, delim: '', n: 0}
+                math.end = {node: text, delim: '', n: 0}
+                doc.math.push(math)
+              }
+            }, '']
+          }
+        }
+      }
+
+      const script = document.createElement('script')
+      script.src = 'https://cdn.jsdelivr.net/npm/mathjax@4.0.0/tex-mml-chtml.min.js'
+      script.id = 'MathJax-script'
+      script.async = true
+      document.head.appendChild(script)
+    } else {
+      MathJax.startup.document.state(0)
+      MathJax.texReset()
+      MathJax.typesetPromise()
+    }
+  }
+
+  btf.addGlobalFn('encrypt', loadMathjax, 'mathjax')
+  window.pjax ? loadMathjax() : window.addEventListener('load', loadMathjax)
+})()</script><script>(() => {
+  const runMermaid = ele => {
+    window.loadMermaid = true
+    const theme = document.documentElement.getAttribute('data-theme') === 'dark' ? 'dark' : 'default'
+
+    ele.forEach((item, index) => {
+      const mermaidSrc = item.firstElementChild
+      const config = mermaidSrc.dataset.config ? JSON.parse(mermaidSrc.dataset.config) : {}
+      if (!config.theme) {
+        config.theme = theme
+      }
+      const mermaidThemeConfig = `%%{init: ${JSON.stringify(config)}}%%\n`
+      const mermaidID = `mermaid-${index}`
+      const mermaidDefinition = mermaidThemeConfig + mermaidSrc.textContent
+
+      const renderFn = mermaid.render(mermaidID, mermaidDefinition)
+      const renderMermaid = svg => {
+        mermaidSrc.insertAdjacentHTML('afterend', svg)
+      }
+
+      // mermaid v9 and v10 compatibility
+      typeof renderFn === 'string' ? renderMermaid(renderFn) : renderFn.then(({ svg }) => renderMermaid(svg))
+    })
+  }
+
+  const codeToMermaid = () => {
+    const codeMermaidEle = document.querySelectorAll('pre > code.mermaid')
+    if (codeMermaidEle.length === 0) return
+
+    codeMermaidEle.forEach(ele => {
+      const preEle = document.createElement('pre')
+      preEle.className = 'mermaid-src'
+      preEle.hidden = true
+      preEle.textContent = ele.textContent
+      const newEle = document.createElement('div')
+      newEle.className = 'mermaid-wrap'
+      newEle.appendChild(preEle)
+      ele.parentNode.replaceWith(newEle)
+    })
+  }
+
+  const loadMermaid = () => {
+    if (false) codeToMermaid()
+    const $mermaid = document.querySelectorAll('#article-container .mermaid-wrap')
+    if ($mermaid.length === 0) return
+
+    const runMermaidFn = () => runMermaid($mermaid)
+    btf.addGlobalFn('themeChange', runMermaidFn, 'mermaid')
+    window.loadMermaid ? runMermaidFn() : btf.getScript('https://cdn.jsdelivr.net/npm/mermaid@11.12.1/dist/mermaid.min.js').then(runMermaidFn)
+  }
+
+  btf.addGlobalFn('encrypt', loadMermaid, 'mermaid')
+  window.pjax ? loadMermaid() : document.addEventListener('DOMContentLoaded', loadMermaid)
+})()</script></div><script async src="/js/holiday-popup.js" data-pjax></script><script async src="/js/life-counter.js" data-pjax></script><script async src="/js/auto-scroll.js" data-pjax></script><script defer src="/js/album-waterfall.js"></script><script defer src="/js/home-stars.js"></script><script src="https://cdn.jsdelivr.net/npm/pjax@0.2.8/pjax.min.js"></script><script>(() => {
+  const pjaxSelectors = ["head > title","#config-diff","#body-wrap","#rightside-config-hide","#rightside-config-show",".js-pjax"]
+
+  window.pjax = new Pjax({
+    elements: 'a:not([target="_blank"])',
+    selectors: pjaxSelectors,
+    cacheBust: false,
+    analytics: false,
+    scrollRestoration: false
+  })
+
+  const triggerPjaxFn = (val) => {
+    if (!val) return
+    Object.values(val).forEach(fn => {
+      try {
+        fn()
+      } catch (err) {
+        console.debug('Pjax callback failed:', err)
+      }
+    })
+  }
+
+  document.addEventListener('pjax:send', () => {
+    // removeEventListener
+    btf.removeGlobalFnEvent('pjaxSendOnce')
+    btf.removeGlobalFnEvent('themeChange')
+
+    // reset readmode
+    const $bodyClassList = document.body.classList
+    if ($bodyClassList.contains('read-mode')) $bodyClassList.remove('read-mode')
+
+    triggerPjaxFn(window.globalFn.pjaxSend)
+  })
+
+  document.addEventListener('pjax:complete', () => {
+    btf.removeGlobalFnEvent('pjaxCompleteOnce')
+    document.querySelectorAll('script[data-pjax]').forEach(item => {
+      const newScript = document.createElement('script')
+      const content = item.text || item.textContent || item.innerHTML || ""
+      Array.from(item.attributes).forEach(attr => newScript.setAttribute(attr.name, attr.value))
+      newScript.appendChild(document.createTextNode(content))
+      item.parentNode.replaceChild(newScript, item)
+    })
+
+    triggerPjaxFn(window.globalFn.pjaxComplete)
+  })
+
+  document.addEventListener('pjax:error', e => {
+    if (e.request.status === 404) {
+      const usePjax = true
+      true
+        ? (usePjax ? pjax.loadUrl('/404.html') : window.location.href = '/404.html')
+        : window.location.href = e.request.responseURL
+    }
+  })
+})()</script><div id="local-search"><div class="search-dialog"><nav class="search-nav"><span class="search-dialog-title">搜索</span><i class="fas fa-spinner fa-pulse" id="loading-status" hidden="hidden"></i><button class="search-close-button"><i class="fas fa-times"></i></button></nav><div class="text-center" id="loading-database"><i class="fas fa-spinner fa-pulse"></i><span>  数据加载中</span></div><div class="local-search-input"><input placeholder="搜索文章" type="text"/></div><hr/><div id="local-search-results"></div><div class="ais-Pagination" id="local-search-pagination" style="display:none;"><ul class="ais-Pagination-list"></ul></div><div id="local-search-stats"></div></div><div id="search-mask"></div><script src="/js/search/local-search.js?v=5.5.2"></script></div></div><!-- hexo injector body_end start --> <script data-pjax>if(document.getElementById('recent-posts') && (location.pathname ==='/'|| '/' ==='all')){
+    var parent = document.getElementById('recent-posts');
+    var child = '<div class="recent-post-item" style="width:100%;height: auto"><div id="catalog_magnet"><div class="magnet_item"><a class="magnet_link" href="https://superbigmango.top/categories/教程/"><div class="magnet_link_context" style=""><span style="font-weight:500;flex:1">🏫 Mango 教程集合 (11)</span><span style="padding:0px 4px;border-radius: 8px;"><i class="fas fa-arrow-circle-right"></i></span></div></a></div><div class="magnet_item"><a class="magnet_link" href="https://superbigmango.top/categories/学习笔记/"><div class="magnet_link_context" style=""><span style="font-weight:500;flex:1">📖 Mango 学习笔记 (4)</span><span style="padding:0px 4px;border-radius: 8px;"><i class="fas fa-arrow-circle-right"></i></span></div></a></div><div class="magnet_item"><a class="magnet_link" href="https://superbigmango.top/categories/算法/"><div class="magnet_link_context" style=""><span style="font-weight:500;flex:1">🧠 Mango 算法笔记 (2)</span><span style="padding:0px 4px;border-radius: 8px;"><i class="fas fa-arrow-circle-right"></i></span></div></a></div><div class="magnet_item"><a class="magnet_link" href="https://superbigmango.top/categories/AIInfra/"><div class="magnet_link_context" style=""><span style="font-weight:500;flex:1">⚡ AI Infra (9)</span><span style="padding:0px 4px;border-radius: 8px;"><i class="fas fa-arrow-circle-right"></i></span></div></a></div><div class="magnet_item"><a class="magnet_link" href="https://superbigmango.top/categories/计算机网络/"><div class="magnet_link_context" style=""><span style="font-weight:500;flex:1">💻 计算机网络 (4)</span><span style="padding:0px 4px;border-radius: 8px;"><i class="fas fa-arrow-circle-right"></i></span></div></a></div><div class="magnet_item"><a class="magnet_link" href="https://superbigmango.top/categories/梦啥说啥/"><div class="magnet_link_context" style=""><span style="font-weight:500;flex:1">💡 梦啥说啥 (8)</span><span style="padding:0px 4px;border-radius: 8px;"><i class="fas fa-arrow-circle-right"></i></span></div></a></div><a class="magnet_link_more"  href="https://superbigmango.top/categories" style="flex:1;text-align: center;margin-bottom: 10px;">查看更多...</a></div></div>';
+    console.log('已挂载magnet')
+    parent.insertAdjacentHTML("afterbegin",child)}
+     </script><style>#catalog_magnet{flex-wrap: wrap;display: flex;width:100%;justify-content:space-between;padding: 10px 10px 0 10px;align-content: flex-start;}.magnet_item{flex-basis: calc(33.333333333333336% - 5px);background: #f2f2f2;margin-bottom: 10px;border-radius: 8px;transition: all 0.2s ease-in-out;}.magnet_item:hover{background: #792090}.magnet_link_more{color:#555}.magnet_link{color:black}.magnet_link:hover{color:white}@media screen and (max-width: 600px) {.magnet_item {flex-basis: 100%;}}.magnet_link_context{display:flex;padding: 10px;font-size:16px;transition: all 0.2s ease-in-out;}.magnet_link_context:hover{padding: 10px 20px;}</style>
+    <style></style><div class="js-pjax"><script async="async">var arr = document.getElementsByClassName('recent-post-item');
+for(var i = 0;i<arr.length;i++){
+    arr[i].classList.add('wow');
+    arr[i].classList.add('animate__fadeInUp');
+    arr[i].setAttribute('data-wow-duration', '600ms');
+    arr[i].setAttribute('data-wow-delay', '50ms');
+    arr[i].setAttribute('data-wow-offset', '50');
+    arr[i].setAttribute('data-wow-iteration', '1');
+  }</script><script async="async">var arr = document.getElementsByClassName('aside-content');
+for(var i = 0;i<arr.length;i++){
+    arr[i].classList.add('wow');
+    arr[i].classList.add('animate__fadeInUp');
+    arr[i].setAttribute('data-wow-duration', '450ms');
+    arr[i].setAttribute('data-wow-delay', '50ms');
+    arr[i].setAttribute('data-wow-offset', '');
+    arr[i].setAttribute('data-wow-iteration', '');
+  }</script><script async="async">var arr = document.getElementsByClassName('container post-content');
+for(var i = 0;i<arr.length;i++){
+    arr[i].classList.add('wow');
+    arr[i].classList.add('animate__fadeIn');
+    arr[i].setAttribute('data-wow-duration', '1200ms');
+    arr[i].setAttribute('data-wow-delay', '');
+    arr[i].setAttribute('data-wow-offset', '');
+    arr[i].setAttribute('data-wow-iteration', '');
+  }</script></div><script defer src="https://npm.elemecdn.com/hexo-butterfly-wowjs/lib/wow.min.js"></script><script defer src="https://npm.elemecdn.com/hexo-butterfly-wowjs/lib/wow_init.js"></script><!-- hexo injector body_end end --></body></html>
